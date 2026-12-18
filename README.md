@@ -2,6 +2,8 @@
 
 DigiVoice is a voice-first retail counter for a single shop owner. It handles customer carts, catalogue aliases, order priorities, tasks, billing, invoices and sales queries in a Next.js application.
 
+**Live deployment:** <https://digivoice-v2.vercel.app> — sign in or create an account at `/login`, or open `/demo` for the sample shop.
+
 ## Run locally
 
 Use Node.js 22.13 or newer and npm.
@@ -12,6 +14,8 @@ npm run dev
 ```
 
 Open the localhost URL printed by Next.js. With empty environment settings, the app opens a sample kirana shop. Records persist in that browser profile. Clearing site data removes them. The Commands microphone uses browser speech recognition where available. Typing, keyboard dictation and Wispr Flow use the same editable command field. Browser speech recognition may use the browser vendor's service.
+
+To enable server-side features locally, copy `.env.example` to `.env.local` and fill in only what you need: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `APP_URL=http://localhost:3000` for a shared shop, `GEMINI_API_KEY` for the voice planner, and optionally `GROQ_API_KEY` for grounded answers and online speech input. `.env.local` is gitignored and read only on the server.
 
 ## Digi AI
 
@@ -75,6 +79,20 @@ Open `/demo` or enter `demo@digivoice.example` with password `DigiVoiceDemo2026!
 
 Import this repository as a Next.js project with Node.js 22. The checked-in Vercel configuration selects npm and the production build. Deploy with no variables for a browser-local demonstration. Add `GROQ_API_KEY` to enable free-form answers and free online voice input. HTTPS enables microphone permission prompts in supported browsers.
 
+### Voice planner
+
+Digi AI's server-side planner (`POST /api/digi-ai/plan`) needs one provider key. Gemini is the default and has a free tier: create a key in [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. Without a provider key the rest of Digi AI still works (deterministic commands, grounded answers and the optional on-device model); `GET /api/digi-ai/plan` reports `{"configured":false}`.
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Server-only Gemini API key for voice planning. Never prefix with `NEXT_PUBLIC_`. |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.6-flash`. |
+| `DIGIVOICE_LLM_PROVIDER` | Optional. `gemini` (default) or `bedrock` when both providers are configured. |
+| `DIGIVOICE_LLM_FALLBACK` | Optional. `true` retries a failed plan on the second configured provider. Defaults to `false`. |
+| `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, `BEDROCK_MODEL_ID` | Optional Bedrock alternative. Not needed when using Gemini. |
+
+The free Gemini tier may use prompts to improve Google's products, so avoid real customer data on it; use a paid tier or the local engine instead. See [docs/voice-architecture.md](docs/voice-architecture.md) for the planner design and `npm run benchmark:voice` for a quota-using comparison against synthetic prompts.
+
 For a fully online shop, set these on Vercel:
 
 | Variable | Purpose |
@@ -108,7 +126,8 @@ The loopback engine variables are for local development only; leave them unset o
 `GET /api/health` reports which free features are ready without revealing secrets:
 
 ```sh
-curl -s https://your-app.example.com/api/health
+curl -s https://digivoice-v2.vercel.app/api/health
+curl -s https://digivoice-v2.vercel.app/api/digi-ai/plan
 ```
 
 ```json
@@ -125,7 +144,8 @@ curl -s https://your-app.example.com/api/health
 }
 ```
 
-- `supabaseAuth` needs both the project URL and key. `sharedShop` also needs a working `DATABASE_URL` and the applied migration.
+- `supabaseAuth` needs both the project URL and key. `sharedShop` also needs `DATABASE_URL` set; the health check only confirms configuration, so the [migration](supabase/migrations/20261210000100_shop_online.sql) must be applied for records to save.
+- `GET /api/digi-ai/plan` returns `{"configured":true,"requiresAuth":true}` when a planner key such as `GEMINI_API_KEY` is present. The POST route requires a signed-in owner on a hosted deployment.
 - Sign in at `/login`, change a stock count, and open the same account on a second device. The revision and value should match.
 - Ask a stock question in **Assistant**; the reply should cite saved records only. Ask a made-up product or invoice and it should decline rather than invent.
 - Use the microphone and the speaker button; both should work over HTTPS, with browser fallbacks if the free services are busy.
