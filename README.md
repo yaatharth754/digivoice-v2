@@ -37,7 +37,7 @@ Digi AI can use the loopback engine for transcription and Piper speech, but it n
 For free-form questions that the instant counters do not cover, the app has a server-side retrieval-augmented path:
 
 - One small document is built per shop record: shop profile, products, orders, invoices, customers with balances, payments, tasks, recent activity, a precomputed summary for today, yesterday, this week, this month and all time, and aggregate insight lines for dues, top customers, top products, categories, payment methods, bill statistics and open tasks.
-- BM25 retrieval picks the matching records. This replaces the Chroma/embedding step in the reference PDF example, so no vector database and no second API key are needed.
+- BM25 retrieval picks the matching records. This replaces the Chroma/embedding step in the reference PDF example, so no embedding model, vector database or extra API key is needed.
 - Groq receives only the retrieved lines plus the question. A strict prompt allows it to answer from those lines only, and the server rejects an answer that introduces a rupee amount or order/invoice code absent from the retrieved context.
 - This path is read-only. It can return a message, never a tool call; stock changes, payments and bills still use the deterministic proposal and confirmation card.
 
@@ -192,7 +192,7 @@ The health endpoint checks the application process. Verify sign-in, a saved orde
 
 ## Gmail
 
-Invoice emails open as a draft in Gmail. The shop owner reviews and sends the message there. The app keeps the PDF available for download and keeps historical delivery receipts visible.
+Invoice emails open as a draft in Gmail. The shop owner reviews and sends the message there. The app keeps the PDF available for download and keeps historical delivery receipts visible. The app itself reads no `SMTP_*` environment variables; all signup and password-reset mail is sent by Supabase Auth.
 
 For signup confirmation and password reset email, enable 2-Step Verification on the sender's Google account and create a [Google app password](https://myaccount.google.com/apppasswords). In [Supabase Auth SMTP settings](https://supabase.com/docs/guides/auth/auth-smtp), enable custom SMTP and set the host to `smtp.gmail.com`, port to `465`, username and sender address to your full Gmail address, and password to the generated app password. Keep these values in Supabase.
 
